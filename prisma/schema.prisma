@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model chat_members {
+  chat_id   String            @db.Char(36)
+  user_id   String            @db.Char(36)
+  role      chat_members_role @default(member)
+  joined_at DateTime          @default(now())
+  chats     chats             @relation(fields: [chat_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_members_chat")
+  users     users             @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_members_user")
+
+  @@id([chat_id, user_id])
+  @@index([user_id], map: "idx_chat_members_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model chats {
+  id           String         @id @db.Char(36)
+  type         chats_type
+  name         String?        @db.VarChar(100)
+  direct_key   String?        @unique(map: "uq_chats_direct_key") @db.Char(73)
+  created_by   String?        @db.Char(36)
+  created_at   DateTime       @default(now())
+  chat_members chat_members[]
+  users        users?         @relation(fields: [created_by], references: [id], onUpdate: NoAction, map: "fk_chats_creator")
+
+  @@index([created_by], map: "fk_chats_creator")
+}
+
+model users {
+  id           String         @id @db.Char(36)
+  name         String         @db.VarChar(100)
+  created_at   DateTime       @default(now())
+  chat_members chat_members[]
+  chats        chats[]
+}
+
+enum chats_type {
+  direct
+  group
+}
+
+enum chat_members_role {
+  admin
+  member
+}
